@@ -39,6 +39,7 @@ Returns
 -------
 fig : plotly.graph_objects.Figure or matplotlib.figure.Figure depending on backend.
     Output figure. Most matplotlib plots also take `ax=` to draw into an existing
-    axes, in which case that axes is returned instead.
+    axes, in which case that axes is returned instead. Without `ax=`, get the
+    axes from the returned figure with `fig.axes[0]`.
 """
     return wrap
