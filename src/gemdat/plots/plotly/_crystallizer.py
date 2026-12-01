@@ -23,6 +23,7 @@ def crystallizer_sites(
     scan: CrystallizerScan,
     symprec: float | None = None,
     specie: str | None = None,
+    levels: int = 3,
 ) -> go.Figure:
     """Plot the idealised sites of one species of a symmetry fit in 3D, inside
     the density of their species.
@@ -41,6 +42,8 @@ def crystallizer_sites(
     specie : str | None
         Species whose sites and density to plot, defaults to the mobile species.
         A framework species' sites are its time-averaged atom positions.
+    levels : int
+        Number of density isosurfaces
 
     Returns
     -------
@@ -48,7 +51,7 @@ def crystallizer_sites(
         Output figure
     """
     title, sites, density = _crystallizer_sites(scan, symprec, specie)
-    return plot_3d(volume=density, structure=sites, title=title)
+    return plot_3d(volume=density, structure=sites, title=title, levels=levels)
 
 
 def crystallizer_site_images(
