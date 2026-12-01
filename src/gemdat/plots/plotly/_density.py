@@ -14,6 +14,7 @@ def density(
     *,
     structure: Structure | None = None,
     force_lattice: Lattice | None = None,
+    levels: int = 3,
 ) -> go.Figure:
     """Create density plot from volume and structure.
 
@@ -29,6 +30,8 @@ def density(
         Plot volume and structure using this lattice as a basis.
         Overrides the default, which is to use `volume.lattice`
         and `structure.lattice` where applicable.
+    levels : int
+        Number of density isosurfaces
 
     Returns
     -------
@@ -37,4 +40,4 @@ def density(
     """
     from ._plot3d import plot_3d
 
-    return plot_3d(volume=volume, structure=structure, lattice=force_lattice)
+    return plot_3d(volume=volume, structure=structure, lattice=force_lattice, levels=levels)

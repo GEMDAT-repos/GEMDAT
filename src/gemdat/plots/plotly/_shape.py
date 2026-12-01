@@ -18,6 +18,7 @@ def shape(
     bins: int | Sequence[float] = 50,
     sites: Collection[PeriodicSite] | None = None,
     cmap: str | None = None,
+    levels: int = 15,
 ) -> go.Figure:
     """Plot site cluster shapes.
 
@@ -31,6 +32,8 @@ def shape(
         Plot these sites on the shape density
     cmap : str, optional
         Colormap for the 2D histogram
+    levels : int
+        Maximum number of contour levels of the 2D histogram
 
     Returns
     -------
@@ -91,9 +94,9 @@ def shape(
                 x=x_coords,
                 y=y_coords,
                 name=y_labels[col],
-                showscale=False,
+                ncontours=levels,
+                coloraxis='coloraxis',
                 showlegend=False,
-                colorscale=cmap,
             ),
             **top_row,
         )
@@ -178,6 +181,21 @@ def shape(
         )
         fig.update_yaxes(title_text='density', row=2, col=i + 1)
 
-    fig.update_layout(height=500, width=750, title_text=title, title_x=0.5)
+    fig.update_layout(
+        height=500,
+        width=750,
+        title_text=title,
+        title_x=0.5,
+        legend={'y': 0, 'yanchor': 'bottom'},
+        coloraxis={
+            'colorscale': cmap,
+            'colorbar': {
+                'title': {'text': 'counts', 'side': 'right'},
+                'len': 0.55,
+                'y': 1,
+                'yanchor': 'top',
+            },
+        },
+    )
 
     return fig
