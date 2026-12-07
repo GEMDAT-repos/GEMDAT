@@ -790,6 +790,18 @@ class Trajectory(PymatgenTrajectory):
         return Lattice(latt)
 
     @property
+    def cell_volumes(self) -> np.ndarray:
+        """Return the cell volume (Å^3) of every frame.
+
+        Only varies for a non-constant (e.g. NPT) lattice; use it to
+        find where the volume has equilibrated.
+        """
+        lattice = np.asarray(self.lattice, dtype=float)
+        if self.constant_lattice:
+            lattice = np.broadcast_to(lattice, (len(self), 3, 3))
+        return np.abs(np.linalg.det(lattice))
+
+    @property
     def cumulative_displacements(self) -> np.ndarray:
         """Return cumulative displacement vectors from base positions.
 
@@ -1237,6 +1249,11 @@ class Trajectory(PymatgenTrajectory):
     def plot_displacement_per_element(self, *, module, **kwargs):
         """See [gemdat.plots.displacement_per_element][] for more info."""
         return module.displacement_per_element(trajectory=self, **kwargs)
+
+    @plot_backend
+    def plot_cell_volume(self, *, module, **kwargs):
+        """See [gemdat.plots.cell_volume][] for more info."""
+        return module.cell_volume(trajectory=self, **kwargs)
 
     @plot_backend
     def plot_msd_per_element(self, *, module, **kwargs):

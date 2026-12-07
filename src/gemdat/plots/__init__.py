@@ -11,6 +11,7 @@ from .plotly import (
     arrhenius,
     autocorrelation,
     bond_length_distribution,
+    cell_volume,
     collective_jumps,
     crystallizer_site_images,
     crystallizer_sites,
@@ -58,4 +59,5 @@ __all__ = [
     'rectilinear',
     'shape',
     'vibrational_amplitudes',
+    'cell_volume',
 ]

@@ -5,6 +5,7 @@ from __future__ import annotations
 from ._arrhenius import arrhenius
 from ._autocorrelation import autocorrelation
 from ._bond_length_distribution import bond_length_distribution
+from ._cell_volume import cell_volume
 from ._collective_jumps import collective_jumps
 from ._crystallizer import crystallizer_site_images, crystallizer_sites
 from ._density import density
@@ -50,4 +51,5 @@ __all__ = [
     'rectilinear',
     'shape',
     'vibrational_amplitudes',
+    'cell_volume',
 ]

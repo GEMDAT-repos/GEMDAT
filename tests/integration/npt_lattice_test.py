@@ -59,3 +59,14 @@ def test_npt_mean_squared_displacement(npt_traj):
     assert msd.shape == (416, 200)
     assert np.isclose(msd[0, -1], 0.4309191659960344)
     assert np.isclose(msd[100, -1], 3.7168323480795014)
+
+
+@pytest.npt_vaspxml_available  # type: ignore
+def test_npt_cell_volumes(npt_traj):
+    # issue #437: per-frame volume for the volume plot.
+    volumes = npt_traj.cell_volumes
+
+    assert volumes.shape == (200,)
+    assert np.isclose(volumes[0], npt_traj.get_lattice(0).volume)
+    assert np.isclose(volumes[-1], npt_traj.get_lattice(-1).volume)
+    assert volumes.std() > 0

@@ -61,6 +61,11 @@ def test_get_lattice_variable(variable_lattice_trajectory):
         traj.get_lattice()
 
 
+def test_cell_volumes(trajectory, variable_lattice_trajectory):
+    assert_allclose(trajectory.cell_volumes, np.ones(len(trajectory)))
+    assert_allclose(variable_lattice_trajectory.cell_volumes[:3], [1.0, 1.1**3, 1.2**3])
+
+
 def test_filter_variable_lattice(variable_lattice_trajectory):
     # issue #394: filter() must preserve the per-frame lattice.
     traj = variable_lattice_trajectory

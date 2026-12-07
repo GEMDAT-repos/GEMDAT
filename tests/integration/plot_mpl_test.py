@@ -162,6 +162,7 @@ def test_crystallizer_site_images(na3sbs4_scan):
 SINGLE_AXES_PLOTS = [
     ('arrhenius_data', lambda d: d.plot_arrhenius),
     ('vasp_traj', lambda d: d.plot_displacement_per_element),
+    ('vasp_traj', lambda d: d.plot_cell_volume),
     ('vasp_traj', lambda d: d.filter('Li').plot_displacement_per_atom),
     ('vasp_traj', lambda d: d.filter('Li').plot_displacement_histogram),
     ('vasp_traj', lambda d: d.filter('Li').plot_frequency_vs_occurence),
