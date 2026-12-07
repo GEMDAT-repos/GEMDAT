@@ -21,6 +21,7 @@ All available plots are documented in the [gemdat.plots API reference](api/gemda
 - [gemdat.plots.displacement_per_atom][]
 - [gemdat.plots.displacement_per_element][]
 - [gemdat.plots.displacement_histogram][]
+- [gemdat.plots.cell_volume][] (NPT runs: cell volume over time)
 
 ## Simulation metrics plots
 
