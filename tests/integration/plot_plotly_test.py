@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 from helpers import assert_figures_similar
 
 from gemdat.io import load_known_material
@@ -17,6 +18,13 @@ def test_displacement_per_element(vasp_traj):
     fig = vasp_traj.plot_displacement_per_element(backend=BACKEND)
 
     assert_figures_similar(fig, name='displacement_per_element', rms=0.5)
+
+
+@pytest.npt_vaspxml_available  # type: ignore
+def test_cell_volume(npt_traj):
+    fig = npt_traj.plot_cell_volume(backend=BACKEND)
+
+    assert_figures_similar(fig, name='cell_volume', rms=0.5)
 
 
 def test_displacement_per_atom(vasp_traj):

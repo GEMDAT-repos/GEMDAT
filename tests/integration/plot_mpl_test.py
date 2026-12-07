@@ -20,6 +20,12 @@ def test_displacement_per_element(vasp_traj):
     vasp_traj.plot_displacement_per_element(backend=BACKEND)
 
 
+@pytest.npt_vaspxml_available  # type: ignore
+@image_comparison2(baseline_images=['cell_volume'])
+def test_cell_volume(npt_traj):
+    npt_traj.plot_cell_volume(backend=BACKEND)
+
+
 @image_comparison2(baseline_images=['displacement_per_atom'])
 def test_displacement_per_atom(vasp_traj):
     diff_trajectory = vasp_traj.filter('Li')
