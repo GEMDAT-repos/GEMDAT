@@ -82,6 +82,22 @@ def shape(
 
     coords = shape.coords
 
+    # One shared set of contour levels for all panels, so the colorbar spans every level
+    # (per-panel auto contours stop at each panel's own max, leaving the bar part flat)
+    # 2D grid at half the 1D resolution, otherwise the contours are too noisy
+    nbins2d = max(nbins // 2, 1)
+    xybins = {
+        'start': min_coords,
+        'end': max_coords,
+        'size': (max_coords - min_coords) / nbins2d,
+    }
+    edges = np.linspace(min_coords, max_coords, nbins2d + 1)
+    vmax = max(
+        np.histogram2d(coords[:, i], coords[:, j], bins=edges)[0].max()
+        for i, j in ((0, 1), (1, 2), (2, 0))
+    )
+    contours = {'start': 0, 'end': vmax, 'size': vmax / levels}
+
     for col, (i, j) in enumerate(((0, 1), (1, 2), (2, 0))):
         x_coords = coords[:, i]
         y_coords = coords[:, j]
@@ -94,7 +110,10 @@ def shape(
                 x=x_coords,
                 y=y_coords,
                 name=y_labels[col],
-                ncontours=levels,
+                xbins=xybins,
+                ybins=xybins,
+                autocontour=False,
+                contours=contours,
                 coloraxis='coloraxis',
                 showlegend=False,
             ),
@@ -189,6 +208,8 @@ def shape(
         legend={'y': 0, 'yanchor': 'bottom'},
         coloraxis={
             'colorscale': cmap,
+            'cmin': 0,
+            'cmax': vmax,
             'colorbar': {
                 'title': {'text': 'counts', 'side': 'right'},
                 'len': 0.55,
