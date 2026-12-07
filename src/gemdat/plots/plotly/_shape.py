@@ -18,6 +18,7 @@ def shape(
     bins: int | Sequence[float] = 50,
     sites: Collection[PeriodicSite] | None = None,
     cmap: str | None = None,
+    levels: int = 15,
 ) -> go.Figure:
     """Plot site cluster shapes.
 
@@ -31,6 +32,8 @@ def shape(
         Plot these sites on the shape density
     cmap : str, optional
         Colormap for the 2D histogram
+    levels : int
+        Maximum number of contour levels of the 2D histogram
 
     Returns
     -------
@@ -79,6 +82,22 @@ def shape(
 
     coords = shape.coords
 
+    # One shared set of contour levels for all panels, so the colorbar spans every level
+    # (per-panel auto contours stop at each panel's own max, leaving the bar part flat)
+    # 2D grid at half the 1D resolution, otherwise the contours are too noisy
+    nbins2d = max(nbins // 2, 1)
+    xybins = {
+        'start': min_coords,
+        'end': max_coords,
+        'size': (max_coords - min_coords) / nbins2d,
+    }
+    edges = np.linspace(min_coords, max_coords, nbins2d + 1)
+    vmax = max(
+        np.histogram2d(coords[:, i], coords[:, j], bins=edges)[0].max()
+        for i, j in ((0, 1), (1, 2), (2, 0))
+    )
+    contours = {'start': 0, 'end': vmax, 'size': vmax / levels}
+
     for col, (i, j) in enumerate(((0, 1), (1, 2), (2, 0))):
         x_coords = coords[:, i]
         y_coords = coords[:, j]
@@ -91,9 +110,12 @@ def shape(
                 x=x_coords,
                 y=y_coords,
                 name=y_labels[col],
-                showscale=False,
+                xbins=xybins,
+                ybins=xybins,
+                autocontour=False,
+                contours=contours,
+                coloraxis='coloraxis',
                 showlegend=False,
-                colorscale=cmap,
             ),
             **top_row,
         )
@@ -178,6 +200,23 @@ def shape(
         )
         fig.update_yaxes(title_text='density', row=2, col=i + 1)
 
-    fig.update_layout(height=500, width=750, title_text=title, title_x=0.5)
+    fig.update_layout(
+        height=500,
+        width=750,
+        title_text=title,
+        title_x=0.5,
+        legend={'y': 0, 'yanchor': 'bottom'},
+        coloraxis={
+            'colorscale': cmap,
+            'cmin': 0,
+            'cmax': vmax,
+            'colorbar': {
+                'title': {'text': 'counts', 'side': 'right'},
+                'len': 0.55,
+                'y': 1,
+                'yanchor': 'top',
+            },
+        },
+    )
 
     return fig

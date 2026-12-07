@@ -185,11 +185,12 @@ def plot_volume(
     *,
     fig: go.Figure,
     lattice: Lattice | None = None,
-    colors: list[str] = ['red', 'yellow', 'cyan'],
-    isovals: list[float] = [0.25, 0.10, 0.007],
-    alphavals: list[float] = [0.6, 0.3, 0.15],
+    levels: int = 3,
+    isovals: Sequence[float] | None = None,
+    colorscale: str = 'Turbo',
+    opacity: tuple[float, float] = (0.15, 0.6),
 ):
-    """Plot volume using plotly.
+    """Plot volume as nested isosurfaces on a continuous color scale.
 
     Parameters
     ----------
@@ -199,12 +200,15 @@ def plot_volume(
         Plotly figure to add traces too
     lattice : Lattice | None
         Use this lattice instead of `Volume.lattice`
-    colors : list[str], optional
-        Adjust colors as needed. Length of color, isovals and alphavals must match
-    isovals : list[float], optional
-        Adjust isosurface values as needed
-    alphavals : list[float], optional
-        Adjust transparency as needed
+    levels : int, optional
+        Number of isosurfaces, log-spaced between 0.007 and 0.25 of the maximum density
+    isovals : Sequence[float] | None, optional
+        Explicit isosurface levels as fraction of the maximum density, overrides `levels`
+    colorscale : str, optional
+        Plotly colorscale, each surface is colored by its density on a log scale, so
+        log-spaced levels spread evenly over it
+    opacity : tuple[float, float], optional
+        Opacity of the lowest and highest isosurface, interpolated in between
     """
     if lattice is None:
         lattice = volume.lattice
@@ -212,10 +216,12 @@ def plot_volume(
     data = volume.data
     data = gaussian_filter(data, sigma=1.0)
 
-    assert len(colors) == len(isovals) == len(alphavals)
+    if isovals is None:
+        isovals = np.geomspace(0.007, 0.25, levels)
+    isovals = np.sort(isovals) * np.max(data)
+    alphas = np.linspace(*opacity, len(isovals))
 
-    for i, isoval in enumerate(isovals):
-        isoval = isoval * np.max(data)
+    for i, (isoval, alpha) in enumerate(zip(isovals, alphas)):
         verts, faces, *_ = measure.marching_cubes(data, level=isoval)
 
         # Transform verts to cartesian system
@@ -232,13 +238,32 @@ def plot_volume(
                 i=faces[:, 0],
                 j=faces[:, 1],
                 k=faces[:, 2],
+                intensity=np.full(len(verts), np.log10(isoval)),
+                coloraxis='coloraxis',
                 name='Density',
                 legendgroup='density',
-                opacity=alphavals[i],
-                color=colors[i],
+                opacity=alpha,
                 showlegend=i == 0,
             )
         )
+
+    # Plotly has no log colorbar, so put log-axis ticks (1, 2, 5, 10, ...) on the log10 scale
+    lo, hi = isovals[0], isovals[-1]
+    decades = 10.0 ** np.arange(np.floor(np.log10(lo)), np.ceil(np.log10(hi)) + 1)
+    ticks = [tick for tick in np.outer(decades, (1, 2, 5)).ravel() if lo <= tick <= hi]
+
+    fig.update_layout(
+        coloraxis={
+            'colorscale': colorscale,
+            'cmin': np.log10(isovals[0]),
+            'cmax': np.log10(isovals[-1]),
+            'colorbar': {
+                'title': {'text': 'density', 'side': 'right'},
+                'tickvals': np.log10(ticks),
+                'ticktext': [f'{val:g}' for val in ticks],
+            },
+        }
+    )
 
 
 def plot_paths(
@@ -403,8 +428,12 @@ def plot_3d(
     jumps: Jumps | None = None,
     lattice: Lattice | None = None,
     title: str = '3D plot',
+    levels: int = 3,
 ) -> go.Figure:
-    """Plot 3d."""
+    """Plot 3d.
+
+    `levels` sets the number of density isosurfaces.
+    """
     fig = go.Figure()
 
     if not lattice:
@@ -424,7 +453,7 @@ def plot_3d(
     plot_lattice_vectors(lattice, fig=fig)
 
     if volume:
-        plot_volume(volume, lattice=lattice, fig=fig)
+        plot_volume(volume, lattice=lattice, fig=fig, levels=levels)
 
     if structure:
         plot_structure(structure=structure, lattice=lattice, fig=fig)

@@ -75,6 +75,8 @@ def shape(
 
     axes[0, 1].set_title(title)  # type: ignore
 
+    images = []
+
     for col, (i, j) in enumerate(((0, 1), (1, 2), (2, 0))):
         ax0 = axes[0, col]  # type: ignore
         ax1 = axes[1, col]  # type: ignore
@@ -82,7 +84,8 @@ def shape(
         x_coords = coords[:, i]
         y_coords = coords[:, j]
 
-        ax0.hist2d(x=x_coords, y=y_coords, bins=bins, cmap=cmap)
+        *_, image = ax0.hist2d(x=x_coords, y=y_coords, bins=bins, cmap=cmap)
+        images.append(image)
         ax0.set_ylabel(y_labels[col])
 
         circle = plt.Circle(
@@ -112,5 +115,11 @@ def shape(
         ax1.set_ylabel('density')
 
     fig.tight_layout()
+
+    # One colorbar on a common scale, spanning all columns so they stay aligned
+    vmax = max(image.get_array().max() for image in images)
+    for image in images:
+        image.set_clim(0, vmax)
+    fig.colorbar(images[0], ax=axes.ravel().tolist(), label='counts', shrink=0.8)
 
     return fig
