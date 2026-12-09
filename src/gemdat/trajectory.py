@@ -9,10 +9,11 @@ import math
 import pickle
 import re
 import sys
+import warnings
 import xml.etree.ElementTree as ET
 from itertools import compress, pairwise
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Collection, Optional
+from typing import TYPE_CHECKING, Any, Collection, Literal, Optional
 
 import numpy as np
 import pandas as pd
@@ -88,6 +89,17 @@ def _lengths(vectors: np.ndarray, lattice: Lattice) -> np.ndarray:
     assert lengths_sq.shape[0] == vectors.shape[0]
     assert lengths_sq.ndim == 1
     return np.sqrt(lengths_sq)
+
+
+def _cell_angles(lattice: np.ndarray) -> np.ndarray:
+    """Return the cell angles (°) of one (3, 3) or many (n, 3, 3) lattices."""
+    a, b, c = lattice[..., 0, :], lattice[..., 1, :], lattice[..., 2, :]
+
+    def angle(u, v):
+        cos = (u * v).sum(-1) / np.linalg.norm(u, axis=-1) / np.linalg.norm(v, axis=-1)
+        return np.degrees(np.arccos(np.clip(cos, -1, 1)))
+
+    return np.stack([angle(b, c), angle(a, c), angle(a, b)], axis=-1)
 
 
 class Trajectory(PymatgenTrajectory):
@@ -974,6 +986,107 @@ class Trajectory(PymatgenTrajectory):
             metadata=self.metadata,
             time_step=self.time_step,
             constant_lattice=self.constant_lattice,
+        )
+
+    def to_constant_lattice(
+        self,
+        *,
+        lattice: Literal['first', 'mean'] | Lattice | np.ndarray,
+        coords: Literal['fractional', 'cartesian', 'cartesian_centered'],
+    ) -> Trajectory:
+        """Convert a variable-lattice (e.g. NPT) trajectory to one with a
+        constant lattice, so that analyses that need a fixed cell (density
+        volumes, site transitions) can be used.
+
+        Both choices are required, as neither is right for every run.
+
+        Warns if the cells deviate much from the reference lattice (RMS volume
+        deviation over 1% or RMS angle deviation over 1°): usually the
+        equilibration was not sliced off (see
+        [plot_cell_volume()][gemdat.trajectory.Trajectory.plot_cell_volume]),
+        or the given lattice does not match the run.
+
+        Parameters
+        ----------
+        lattice : 'first' | 'mean' | Lattice | np.ndarray
+            Reference lattice for all frames: the lattice of the first frame,
+            the mean lattice over all frames, or a given lattice (a pymatgen
+            `Lattice` or 3x3 matrix), e.g. that of a known structure, so that
+            results are in the same frame as its sites.
+        coords : 'fractional' | 'cartesian' | 'cartesian_centered'
+            `'fractional'` keeps the fractional coordinates of every frame as
+            written, i.e. each frame is rescaled ("breathes") with its own cell,
+            so atoms keep their place relative to the framework. Usually the
+            best choice.
+            `'cartesian'` keeps the absolute (Cartesian) positions instead and
+            expresses them in the reference lattice, wrapped back into the cell.
+            Atoms then shift relative to the framework, most at the far side of
+            the cell from the origin, and distances across the cell boundary are
+            distorted. Use it when the fractional coordinates are not continuous,
+            e.g. after a LAMMPS triclinic box flip.
+            `'cartesian_centered'` is `'cartesian'` with positions taken relative
+            to the centre of the cell instead of its origin, which halves the
+            largest shift.
+
+        Returns
+        -------
+        trajectory : Trajectory
+            Output trajectory with a constant lattice
+        """
+        if self.constant_lattice:
+            return self
+
+        lattices = np.asarray(self.lattice, dtype=float)
+
+        if isinstance(lattice, Lattice):
+            reference = lattice.matrix
+        elif isinstance(lattice, str):
+            if lattice == 'first':
+                reference = lattices[0]
+            elif lattice == 'mean':
+                reference = lattices.mean(axis=0)
+            else:
+                raise ValueError(
+                    f"`lattice` must be 'first', 'mean' or a lattice, got {lattice!r}"
+                )
+        else:
+            reference = np.asarray(lattice, dtype=float)
+            if reference.shape != (3, 3):
+                raise ValueError(f'`lattice` must be a 3x3 matrix, got shape {reference.shape}')
+
+        positions = self.positions
+
+        if coords == 'fractional':
+            new_coords = positions.copy()
+        elif coords in ('cartesian', 'cartesian_centered'):
+            centre = 0.5 if coords == 'cartesian_centered' else 0.0
+            cartesian = np.einsum('tnj,tjk->tnk', positions - centre, lattices)
+            new_coords = (cartesian @ np.linalg.inv(reference) + centre) % 1.0
+        else:
+            raise ValueError(
+                "`coords` must be 'fractional', 'cartesian' or 'cartesian_centered', "
+                f'got {coords!r}'
+            )
+
+        volume_rms = np.sqrt(
+            np.mean((self.cell_volumes / abs(np.linalg.det(reference)) - 1) ** 2)
+        )
+        angle_rms = np.sqrt(np.mean((_cell_angles(lattices) - _cell_angles(reference)) ** 2))
+        if volume_rms > 0.01 or angle_rms > 1.0:
+            warnings.warn(
+                f'The cells deviate from the reference lattice by {volume_rms:.1%} in volume '
+                f'and {angle_rms:.1f}° in angle (RMS). Slice off the equilibration first, '
+                'or check the given lattice.',
+                stacklevel=2,
+            )
+
+        return self.__class__(
+            species=self.species,
+            coords=new_coords,
+            lattice=reference,
+            metadata=self.metadata,
+            time_step=self.time_step,
+            constant_lattice=True,
         )
 
     def split(self, n_parts: int = 10, equal_parts: bool = False) -> list[Trajectory]:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -64,6 +65,52 @@ def test_get_lattice_variable(variable_lattice_trajectory):
 def test_cell_volumes(trajectory, variable_lattice_trajectory):
     assert_allclose(trajectory.cell_volumes, np.ones(len(trajectory)))
     assert_allclose(variable_lattice_trajectory.cell_volumes[:3], [1.0, 1.1**3, 1.2**3])
+
+
+@pytest.mark.parametrize(
+    'lattice,coords,scale,expected_x',
+    (
+        ('first', 'fractional', 1.0, [0.2, 0.4, 0.6]),
+        ('mean', 'fractional', 1.1, [0.2, 0.4, 0.6]),
+        ('first', 'cartesian', 1.0, [0.2, 0.44, 0.72]),
+        ('mean', 'cartesian', 1.1, [0.2 / 1.1, 0.4, 0.72 / 1.1]),
+        ('first', 'cartesian_centered', 1.0, [0.2, 0.39, 0.62]),
+        (Lattice.cubic(2.0), 'fractional', 2.0, [0.2, 0.4, 0.6]),
+        (np.eye(3) * 2.0, 'cartesian', 2.0, [0.1, 0.22, 0.36]),
+    ),
+)
+def test_to_constant_lattice(variable_lattice_trajectory, lattice, coords, scale, expected_x):
+    # The fixture's cell swings by 20%, far too much: expect the warning
+    with pytest.warns(UserWarning, match='deviate from the reference lattice'):
+        traj = variable_lattice_trajectory.to_constant_lattice(lattice=lattice, coords=coords)
+
+    assert traj.constant_lattice
+    assert_allclose(traj.get_lattice().matrix, np.eye(3) * scale)
+    assert_allclose(traj.positions[:, 0, 0], expected_x)
+    assert_allclose(traj.cell_volumes, scale**3)
+
+
+def test_to_constant_lattice_small_fluctuation_no_warning(variable_lattice_trajectory):
+    traj = variable_lattice_trajectory
+    traj = Trajectory(
+        species=traj.species,
+        coords=traj.positions,
+        lattice=np.array([np.eye(3) * s for s in (1.0, 1.002, 0.998)]),
+        constant_lattice=False,
+        time_step=1,
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter('error')
+        traj.to_constant_lattice(lattice='mean', coords='fractional')
+
+
+def test_to_constant_lattice_bad_lattice(variable_lattice_trajectory):
+    with pytest.raises(ValueError, match='3x3'):
+        variable_lattice_trajectory.to_constant_lattice(lattice=np.eye(2), coords='fractional')
+
+
+def test_to_constant_lattice_constant(trajectory):
+    assert trajectory.to_constant_lattice(lattice='mean', coords='cartesian') is trajectory
 
 
 def test_filter_variable_lattice(variable_lattice_trajectory):
