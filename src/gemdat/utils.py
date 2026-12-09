@@ -102,7 +102,8 @@ def require_constant_lattice(func: Callable[_P, _R]) -> Callable[_P, _R]:
         if not _bound_lattice_is_constant(bound):
             raise NotImplementedError(
                 f'{func.__qualname__}() does not support a variable lattice '
-                '(constant_lattice=False), such as from an NPT simulation.'
+                '(constant_lattice=False), such as from an NPT simulation. '
+                'Convert it first with `Trajectory.to_constant_lattice()`.'
             )
 
         return func(*args, **kwargs)
