@@ -16,8 +16,7 @@ permissions:
 jobs:
   fix_release_deps:
     permissions:
-      contents: write        # push the release branch and move the tag
-      pull-requests: write   # open the release PR
+      contents: write  # push the release branch and move the tag
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
@@ -54,21 +53,20 @@ jobs:
         git commit -am "Bump version to: $GITHUB_REF_NAME"
 
     # Never pushes to main: the version bump lands there through a PR, so nothing
-    # merged meanwhile is overwritten. The tag moves to the bump commit (which is
-    # what gets built and published), so it is on main only if that PR is merged
-    # without squashing.
-    - name: Push release branch, move tag and open a PR to main
+    # merged meanwhile is overwritten. The PR is opened by hand from the link in the
+    # job summary (the org doesn't let Actions create PRs, and a PR opened by a
+    # person also triggers CI, unlike one opened with GITHUB_TOKEN). The tag moves to
+    # the bump commit (which is what gets built and published), so it is on main
+    # only if that PR is merged without squashing.
+    - name: Push release branch and move tag
       if: github.event_name == 'release'
-      env:
-        GH_TOKEN: ${{ github.token }}
       run: |
         branch="release/$GITHUB_REF_NAME"
         git push origin "HEAD:refs/heads/$branch"
         git tag --force "$GITHUB_REF_NAME" HEAD
         git push --force origin "refs/tags/$GITHUB_REF_NAME"
-        gh pr create --base main --head "$branch" \
-          --title "Release $GITHUB_REF_NAME" \
-          --body "Version bump and updated requirements files for $GITHUB_REF_NAME."
+        url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1"
+        echo "### Open the release PR: [$branch → main]($url)" >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
     needs: fix_release_deps
