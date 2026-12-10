@@ -10,9 +10,14 @@ on:
   pull_request:
 
 
+permissions:
+  contents: read
+
 jobs:
   fix_release_deps:
-    permissions: write-all
+    permissions:
+      contents: write        # push the release branch and move the tag
+      pull-requests: write   # open the release PR
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
@@ -39,28 +44,38 @@ jobs:
         git add requirements_full.txt requirements.txt
         git commit -m "Updated requirements.txt files" || true
 
-    # Skipped on PRs: GITHUB_REF_NAME is the PR merge ref there, not a version.
+    # Only on a release: elsewhere GITHUB_REF_NAME is a branch or merge ref, not a
+    # version, so pull requests and manual runs stop here as a dry run.
     - name: Bump version to new tag
-      if: github.event_name != 'pull_request'
+      if: github.event_name == 'release'
       run: |
         python -m pip install bump-my-version
-        bump-my-version bump --new-version $GITHUB_REF_NAME patch
+        bump-my-version bump --new-version "$GITHUB_REF_NAME" patch
         git commit -am "Bump version to: $GITHUB_REF_NAME"
 
-    - name: Push back changes to main and tag
-      if: github.event_name != 'pull_request'
+    # Never pushes to main: the version bump lands there through a PR, so nothing
+    # merged meanwhile is overwritten. The tag moves to the bump commit (which is
+    # what gets built and published), so it is on main only if that PR is merged
+    # without squashing.
+    - name: Push release branch, move tag and open a PR to main
+      if: github.event_name == 'release'
+      env:
+        GH_TOKEN: ${{ github.token }}
       run: |
-        git tag --force $GITHUB_REF_NAME HEAD
-        git push --force --tags
-        git switch -C main
-        git push --set-upstream -f origin main
+        branch="release/$GITHUB_REF_NAME"
+        git push origin "HEAD:refs/heads/$branch"
+        git tag --force "$GITHUB_REF_NAME" HEAD
+        git push --force origin "refs/tags/$GITHUB_REF_NAME"
+        gh pr create --base main --head "$branch" \
+          --title "Release $GITHUB_REF_NAME" \
+          --body "Version bump and updated requirements files for $GITHUB_REF_NAME."
 
   deploy:
     needs: fix_release_deps
     runs-on: ubuntu-latest
-    # No environment on PRs, so a dry run never waits on release reviewers or
-    # gets near the environment's secrets. Empty means "no environment".
-    environment: ${{ github.event_name != 'pull_request' && 'release' || '' }}
+    # No environment on dry runs, so they never wait on release reviewers or get
+    # near the environment's secrets. Empty means "no environment".
+    environment: ${{ github.event_name == 'release' && 'release' || '' }}
     permissions:
       # IMPORTANT: this permission is mandatory for trusted publishing
       id-token: write
@@ -68,8 +83,8 @@ jobs:
     steps:
     - uses: actions/checkout@v7
       with:
-        # The tag being released; on PRs, empty falls back to the merge ref.
-        ref: ${{ github.event_name != 'pull_request' && github.ref_name || '' }}
+        # The tag being released; on dry runs, empty falls back to the event's ref.
+        ref: ${{ github.event_name == 'release' && github.ref_name || '' }}
 
     - uses: ./.github/actions/supported-python
       id: pythons
@@ -93,5 +108,5 @@ jobs:
         python -m twine check --strict dist/*
 
     - name: Publish package
-      if: github.event_name != 'pull_request'
-      uses: pypa/gh-action-pypi-publish@release/v1
+      if: github.event_name == 'release'
+      uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
