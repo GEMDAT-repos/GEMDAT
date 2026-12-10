@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     import scipp as sc
     from ase.io.trajectory import TrajectoryReader as AseTrajectory
     from kinisi.analyze import DiffusionAnalyzer
+    from numpy.typing import ArrayLike
     from pymatgen.core import Lattice, Structure
 
     from .metrics import TrajectoryMetrics
@@ -1119,12 +1120,25 @@ class Trajectory(PymatgenTrajectory):
 
         return subtrajectories
 
-    def mean_squared_displacement(self) -> np.ndarray:
+    def mean_squared_displacement(self, direction: ArrayLike | None = None) -> np.ndarray:
         """Computes the mean squared displacement using fast Fourier transform.
 
         The algorithm is described in [https://doi.org/10.1051/sfn/201112010].
         See also [https://stackoverflow.com/questions/34222272/
         computing-mean-square-displacement-using-python-and-fft].
+
+        Parameters
+        ----------
+        direction : ArrayLike | None
+            Only count the displacement along these cartesian directions: one vector
+            (shape `(3,)`) for the MSD along a direction, two (shape `(2, 3)`) for the
+            MSD within the plane they span. The vectors need not be normalised or
+            orthogonal. By default, the full 3D MSD.
+
+        Returns
+        -------
+        msd : np.ndarray
+            MSD per atom, shape `(n_atoms, n_frames)`
         """
         r = self.cumulative_displacements
         if self.constant_lattice:
@@ -1133,6 +1147,16 @@ class Trajectory(PymatgenTrajectory):
             # Convert each frame with its own lattice (e.g. NPT).
             matrices = np.asarray(self.lattice, dtype=float)
             r = np.einsum('fai,fik->fak', r, matrices)
+
+        if direction is not None:
+            vectors = np.atleast_2d(np.asarray(direction, dtype=float))
+            if vectors.shape[-1] != 3 or np.linalg.matrix_rank(vectors) != len(vectors):
+                raise ValueError(
+                    f'`direction` must be 1-3 independent 3D vectors, got {vectors}'
+                )
+            # Orthonormal basis of the direction/plane; project onto it
+            basis, _ = np.linalg.qr(vectors.T)
+            r = r @ basis
 
         pos = np.transpose(r, (1, 0, 2))
         n_times = pos.shape[1]
@@ -1372,6 +1396,11 @@ class Trajectory(PymatgenTrajectory):
     def plot_msd_per_element(self, *, module, **kwargs):
         """See [gemdat.plots.msd_per_element][] for more info."""
         return module.msd_per_element(trajectory=self, **kwargs)
+
+    @plot_backend
+    def plot_msd_per_direction(self, *, module, **kwargs):
+        """See [gemdat.plots.msd_per_direction][] for more info."""
+        return module.msd_per_direction(trajectory=self, **kwargs)
 
     @plot_backend
     def plot_msd_kinisi(self, *, module, **kwargs):

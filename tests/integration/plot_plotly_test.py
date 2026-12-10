@@ -116,6 +116,16 @@ def test_msd_per_element(vasp_traj):
     assert_figures_similar(fig, name='msd_per_element', rms=0.5)
 
 
+def test_msd_per_direction(vasp_traj):
+    vasp_traj = vasp_traj[-500:].filter('Li')
+    fig = vasp_traj.plot_msd_per_direction(
+        directions={'x': [1, 0, 0], 'z': [0, 0, 1], 'xy': [[1, 0, 0], [0, 1, 0]]},
+        backend=BACKEND,
+    )
+
+    assert_figures_similar(fig, name='msd_per_direction', rms=0.5)
+
+
 def test_msd_kinisi(vasp_traj):
     vasp_traj = vasp_traj[-500:]
     fig = vasp_traj.plot_msd_kinisi(specie='Li', backend=BACKEND)
