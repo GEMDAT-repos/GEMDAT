@@ -32,7 +32,7 @@ def msd_per_direction(
         Input trajectory, typically filtered to the diffusing species
     directions : dict[str, ArrayLike] | None
         Map of trace label to a cartesian direction (one vector) or plane (two
-        vectors), passed to [gemdat.Trajectory.mean_squared_displacement][].
+        vectors), passed to [gemdat.trajectory.Trajectory.mean_squared_displacement][].
         Defaults to the x, y and z axes.
 
     Returns
