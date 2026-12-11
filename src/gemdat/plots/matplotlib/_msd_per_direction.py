@@ -54,7 +54,7 @@ def msd_per_direction(
         msd_mean = np.mean(msd, axis=0)
         msd_std = np.std(msd, axis=0)
 
-        (line,) = ax.plot(t_values, msd_mean, label=f'{label} mean')
+        (line,) = ax.plot(t_values, msd_mean, label=f'{label} mean+std')
 
         if show_shaded:
             ax.fill_between(
@@ -63,7 +63,6 @@ def msd_per_direction(
                 msd_mean + msd_std,
                 color=line.get_color(),
                 alpha=0.2,
-                label=f'{label} std',
             )
 
     ax.legend()
