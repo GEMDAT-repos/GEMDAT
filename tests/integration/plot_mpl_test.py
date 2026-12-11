@@ -114,6 +114,15 @@ def test_msd_per_element(vasp_traj):
     traj.plot_msd_per_element(backend=BACKEND)
 
 
+@image_comparison2(baseline_images=['msd_per_direction'])
+def test_msd_per_direction(vasp_traj):
+    traj = vasp_traj[-500:].filter('Li')
+    traj.plot_msd_per_direction(
+        directions=['x', 'z', 'xy'],
+        backend=BACKEND,
+    )
+
+
 @image_comparison2(baseline_images=['msd_kinisi'])
 def test_msd_kinisi(vasp_traj):
     traj = vasp_traj[-500:]

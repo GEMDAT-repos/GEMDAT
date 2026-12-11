@@ -1119,12 +1119,23 @@ class Trajectory(PymatgenTrajectory):
 
         return subtrajectories
 
-    def mean_squared_displacement(self) -> np.ndarray:
+    def mean_squared_displacement(self, axes: str = 'xyz') -> np.ndarray:
         """Computes the mean squared displacement using fast Fourier transform.
 
         The algorithm is described in [https://doi.org/10.1051/sfn/201112010].
         See also [https://stackoverflow.com/questions/34222272/
         computing-mean-square-displacement-using-python-and-fft].
+
+        Parameters
+        ----------
+        axes : str
+            Cartesian axes of the simulation box to include, e.g. `'x'` for the MSD
+            along x or `'xy'` for the MSD in the xy plane. Defaults to all three.
+
+        Returns
+        -------
+        msd : np.ndarray
+            MSD per atom, shape `(n_atoms, n_frames)`
         """
         r = self.cumulative_displacements
         if self.constant_lattice:
@@ -1133,6 +1144,10 @@ class Trajectory(PymatgenTrajectory):
             # Convert each frame with its own lattice (e.g. NPT).
             matrices = np.asarray(self.lattice, dtype=float)
             r = np.einsum('fai,fik->fak', r, matrices)
+
+        if set(axes) - set('xyz') or len(set(axes)) != len(axes) or not axes:
+            raise ValueError(f'`axes` must be a combination of x, y and z, got {axes!r}')
+        r = r[..., ['xyz'.index(ax) for ax in axes]]
 
         pos = np.transpose(r, (1, 0, 2))
         n_times = pos.shape[1]
@@ -1372,6 +1387,11 @@ class Trajectory(PymatgenTrajectory):
     def plot_msd_per_element(self, *, module, **kwargs):
         """See [gemdat.plots.msd_per_element][] for more info."""
         return module.msd_per_element(trajectory=self, **kwargs)
+
+    @plot_backend
+    def plot_msd_per_direction(self, *, module, **kwargs):
+        """See [gemdat.plots.msd_per_direction][] for more info."""
+        return module.msd_per_direction(trajectory=self, **kwargs)
 
     @plot_backend
     def plot_msd_kinisi(self, *, module, **kwargs):

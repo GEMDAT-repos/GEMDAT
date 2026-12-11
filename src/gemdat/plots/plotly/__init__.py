@@ -18,6 +18,7 @@ from ._jumps_3d import jumps_3d
 from ._jumps_vs_distance import jumps_vs_distance
 from ._jumps_vs_time import jumps_vs_time
 from ._msd_kinisi import msd_kinisi
+from ._msd_per_direction import msd_per_direction
 from ._msd_per_element import msd_per_element
 from ._plot3d import plot_3d, plot_3d_points
 from ._polar import polar
@@ -43,6 +44,7 @@ __all__ = [
     'jumps_vs_distance',
     'jumps_vs_time',
     'msd_kinisi',
+    'msd_per_direction',
     'msd_per_element',
     'plot_3d',
     'plot_3d_points',

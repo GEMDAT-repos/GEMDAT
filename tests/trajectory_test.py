@@ -640,6 +640,17 @@ def test_mean_squared_displacement(trajectory):
     assert_allclose(msd.mean(), 0.073875)
 
 
+def test_mean_squared_displacement_axes(trajectory):
+    # Per-axis MSDs add up to the full MSD, a plane to its two axes.
+    total = trajectory.mean_squared_displacement()
+    x, y, z = (trajectory.mean_squared_displacement(axes=ax) for ax in 'xyz')
+    assert_allclose(x + y + z, total, atol=1e-12)
+    assert_allclose(trajectory.mean_squared_displacement(axes='yx'), x + y, atol=1e-12)
+    for bad in ('', 'a', 'xx'):
+        with pytest.raises(ValueError):
+            trajectory.mean_squared_displacement(axes=bad)
+
+
 def test_kinisi_cache(trajectory):
     diff = trajectory.to_kinisi_diffusion_analyzer(specie='B', progress=False)
     assert trajectory.kinisi_cache_data['diffusion_analyzer'] is not None
