@@ -8,51 +8,41 @@ import plotly.graph_objects as go
 from gemdat.plots._shared import hex2rgba
 
 if TYPE_CHECKING:
-    from numpy.typing import ArrayLike
+    from collections.abc import Sequence
 
     from gemdat.trajectory import Trajectory
-
-DEFAULT_DIRECTIONS: dict[str, ArrayLike] = {
-    'x': (1, 0, 0),
-    'y': (0, 1, 0),
-    'z': (0, 0, 1),
-}
 
 
 def msd_per_direction(
     *,
     trajectory: Trajectory,
-    directions: dict[str, ArrayLike] | None = None,
+    directions: Sequence[str] = ('x', 'y', 'z'),
 ) -> go.Figure:
-    """Plot mean squared displacement along directions or within planes.
+    """Plot mean squared displacement per box axis or plane.
 
     Parameters
     ----------
     trajectory : Trajectory
         Input trajectory, typically filtered to the diffusing species
-    directions : dict[str, ArrayLike] | None
-        Map of trace label to a cartesian direction (one vector) or plane (two
-        vectors), passed to [gemdat.trajectory.Trajectory.mean_squared_displacement][].
-        Defaults to the x, y and z axes.
+    directions : Sequence[str]
+        Cartesian axes of the simulation box, one trace each: `'x'` for the MSD
+        along x, `'xy'` for the MSD in the xy plane, etc. Defaults to x, y and z.
 
     Returns
     -------
     fig : plotly.graph_objects.Figure
         Output figure
     """
-    if directions is None:
-        directions = DEFAULT_DIRECTIONS
-
     fig = go.Figure()
 
     colorway = fig.layout['template']['layout']['colorway']
     t_values = np.arange(len(trajectory)) * trajectory.time_step_ps
 
-    for i, (label, direction) in enumerate(directions.items()):
+    for i, label in enumerate(directions):
         color_hex = colorway[i % len(colorway)]
         color_rgba = hex2rgba(color_hex, opacity=0.3)
 
-        msd = trajectory.mean_squared_displacement(direction=direction)
+        msd = trajectory.mean_squared_displacement(axes=label)
         msd_mean = np.mean(msd, axis=0)
         msd_std = np.std(msd, axis=0)
 

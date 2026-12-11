@@ -640,19 +640,15 @@ def test_mean_squared_displacement(trajectory):
     assert_allclose(msd.mean(), 0.073875)
 
 
-def test_mean_squared_displacement_direction(trajectory):
-    # Per-axis MSDs add up to the full MSD, a plane to its two axes,
-    # and the direction vectors need not be normalised or orthogonal.
+def test_mean_squared_displacement_axes(trajectory):
+    # Per-axis MSDs add up to the full MSD, a plane to its two axes.
     total = trajectory.mean_squared_displacement()
-    x, y, z = (trajectory.mean_squared_displacement(direction=d) for d in np.eye(3))
+    x, y, z = (trajectory.mean_squared_displacement(axes=ax) for ax in 'xyz')
     assert_allclose(x + y + z, total, atol=1e-12)
-    assert_allclose(
-        trajectory.mean_squared_displacement(direction=[[2, 0, 0], [1, 1, 0]]),
-        x + y,
-        atol=1e-12,
-    )
-    with pytest.raises(ValueError):
-        trajectory.mean_squared_displacement(direction=[[1, 0, 0], [2, 0, 0]])
+    assert_allclose(trajectory.mean_squared_displacement(axes='yx'), x + y, atol=1e-12)
+    for bad in ('', 'a', 'xx'):
+        with pytest.raises(ValueError):
+            trajectory.mean_squared_displacement(axes=bad)
 
 
 def test_kinisi_cache(trajectory):
