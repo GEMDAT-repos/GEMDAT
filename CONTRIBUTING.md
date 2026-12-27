@@ -60,7 +60,7 @@ python3 -m pip install -e .[develop]
 
 For optional GOAC support
 ```console
-pip install GOAC --find-links https://github.com/GEMDAT-repos/GOAC/releases/expanded_assets/0.1.1
+pip install GOAC --find-links https://github.com/GEMDAT-repos/GOAC/releases/expanded_assets/0.1.2
 
 ```
 

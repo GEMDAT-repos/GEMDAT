@@ -47,7 +47,7 @@ them as mobile positions (complete Wyckoff orbits, thresholds from
 
 GOAC is an optional dependency:
 
-    pip install GOAC --find-links https://github.com/GEMDAT-repos/GOAC/releases/expanded_assets/0.1.1
+    pip install GOAC --find-links https://github.com/GEMDAT-repos/GOAC/releases/expanded_assets/0.1.2
 
 Examples
 --------
@@ -97,7 +97,7 @@ from tqdm import tqdm
 GOAC_MISSING = (
     'GOAC is required for this. Install it with:\n'
     '  pip install GOAC --find-links '
-    'https://github.com/GEMDAT-repos/GOAC/releases/expanded_assets/0.1.1'
+    'https://github.com/GEMDAT-repos/GOAC/releases/expanded_assets/0.1.2'
 )
 
 # Energy window, in eV, within which two orderings count as the same solution when
