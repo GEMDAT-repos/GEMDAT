@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 2,
+  "kind": "app",
+  "name": "gemdat-mistral-studio",
+  "modules": [
+    {
+      "type": "app",
+      "name": "worker",
+      "path": "apps/worker",
+      "routes": [],
+      "port": null,
+      "serve": "worker",
+      "runtime": "python",
+      "build": {
+        "context": ".",
+        "dockerfile": "deploy/docker/Dockerfile.worker"
+      },
+      "platform": "workflows"
+    }
+  ]
+}
