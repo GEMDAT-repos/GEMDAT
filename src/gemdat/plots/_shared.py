@@ -206,8 +206,9 @@ def _get_vibrational_amplitudes_hist(
 
     amplitudes = np.linspace(min_amp, max_amp, bins, endpoint=False)
 
-    mean = np.mean(data, axis=0)
-    std = np.std(data, axis=0)
+    histograms = np.stack(data)
+    mean = histograms.mean(axis=0)
+    std = histograms.std(axis=0)
 
     return VibrationalAmplitudeHist(amplitudes=amplitudes, counts=mean, std=std)
 

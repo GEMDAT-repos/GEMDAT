@@ -503,14 +503,16 @@ class Trajectory(PymatgenTrajectory):
         coords_file : Path | str
             GROMACS trajectory data file
         constant_lattice : bool
-            Whether the lattice changes during the simulation,
-            such as in an NPT MD simulation.
+            Use the first frame's box for all frames. Set to `False` to use
+            each frame's own box, e.g. in an NPT simulation. Both options
+            preserve the orientation of triclinic boxes.
         temperature : float
             Temperature of simulation in K
         edr_file: Optional[Path], optional
             If specified, extract time-series energy data from GROMACS EDR file
         cache : Optional[Path], optional
-            Path to cache data for vasprun.xml
+            Path to the trajectory cache. For a triclinic trajectory cached
+            before version 1.8.1, use a new path to reread the coordinates.
 
         Returns
         -------

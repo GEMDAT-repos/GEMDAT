@@ -712,6 +712,49 @@ def test_from_gromacs():
     assert traj.time_step_ps == 2
 
 
+@pytest.mark.parametrize('constant_lattice', [True, False])
+def test_from_gromacs_triclinic(tmp_path, constant_lattice):
+    import MDAnalysis as mda
+
+    # Issue #419: the box must keep the orientation of the Cartesian coordinates.
+    # Changing the tilt between frames also exposes the error in displacements.
+    boxes = np.array([[[10, 0, 0], [2, 10, 0], [1, 3, 10]]] * 2)
+    if not constant_lattice:
+        boxes[1] = [[10, 0, 0], [-1, 10, 0], [-2, 1, 10]]
+    positions = np.array(
+        [
+            [[0.1, 0.1, 0.1], [0.5, 0.5, 0.5]],
+            [[0.2, 0.1, 0.1], [0.5, 0.5, 0.5]],
+        ]
+    )
+
+    topology_file = tmp_path / 'triclinic.gro'
+    coords_file = tmp_path / 'triclinic.xtc'
+    universe = mda.Universe.empty(2, n_frames=2, trajectory=True)
+    universe.add_TopologyAttr('names', ['Na', 'Cl'])
+    universe.add_TopologyAttr('resnames', ['SYS'])
+    universe.add_TopologyAttr('resids', [1])
+    with mda.Writer(str(coords_file), n_atoms=2) as writer:
+        for i, ts in enumerate(universe.trajectory):
+            ts.triclinic_dimensions = boxes[i]
+            ts.positions = positions[i] @ boxes[i]
+            if i == 0:
+                universe.atoms.write(str(topology_file))
+            writer.write(universe.atoms)
+
+    traj = Trajectory.from_gromacs(
+        topology_file=topology_file,
+        coords_file=coords_file,
+        temperature=300,
+        constant_lattice=constant_lattice,
+    )
+
+    # Na moves 0.1 along the 10 Å a vector. Cl stays at the same fractional position.
+    assert_allclose(traj.distances_from_base_position(), [[0.0, 1.0], [0.0, 0.0]], atol=1e-5)
+    assert_allclose(traj.positions, positions, atol=1e-6)
+    assert_allclose(traj.lattice, boxes[0] if constant_lattice else boxes, atol=1e-5)
+
+
 def test_to_ase_trajectory(trajectory):
     ase_traj = trajectory.to_ase_trajectory()
 
