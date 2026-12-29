@@ -338,8 +338,8 @@ def plot_jumps(jumps: Jumps, *, fig: go.Figure):
         if count == 0:
             continue
 
-        site_coord_i = tuple(site_coords[i].tolist())
-        site_coord_j = tuple(site_coords[j].tolist())
+        site_coord_i = site_coords[i]
+        site_coord_j = site_coords[j]
 
         lw = 1 + np.log(count)
 
