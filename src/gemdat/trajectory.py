@@ -511,7 +511,8 @@ class Trajectory(PymatgenTrajectory):
         edr_file: Optional[Path], optional
             If specified, extract time-series energy data from GROMACS EDR file
         cache : Optional[Path], optional
-            Path to cache data for vasprun.xml
+            Path to the trajectory cache. For a triclinic trajectory cached
+            before version 1.8.1, use a new path to reread the coordinates.
 
         Returns
         -------
